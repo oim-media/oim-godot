@@ -20,22 +20,39 @@ jobs:
         include:
           - name: windows-x86_64
             os: windows-latest
+            universal_macos: false
             src: target/release/oim_godot.dll
             dst: oim_godot.windows.x86_64.dll
           - name: linux-x86_64
             os: ubuntu-latest
+            universal_macos: false
             src: target/release/liboim_godot.so
             dst: liboim_godot.linux.x86_64.so
-          - name: macos-arm64
+          - name: macos-universal
             os: macos-latest
-            src: target/release/liboim_godot.dylib
+            universal_macos: true
+            src: target/universal/liboim_godot.macos.universal.dylib
             dst: liboim_godot.macos.universal.dylib
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.universal_macos && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
-      - name: Build release GDExtension
+      - name: Build release GDExtension (Windows / Linux)
+        if: ${{ !matrix.universal_macos }}
         run: cargo build --release
+      - name: Build Universal macOS GDExtension (arm64 + x86_64)
+        if: ${{ matrix.universal_macos }}
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          mkdir -p target/universal
+          lipo -create \
+            target/aarch64-apple-darwin/release/liboim_godot.dylib \
+            target/x86_64-apple-darwin/release/liboim_godot.dylib \
+            -output target/universal/liboim_godot.macos.universal.dylib
+          lipo -info target/universal/liboim_godot.macos.universal.dylib
       - name: Stage binary
         shell: bash
         run: |
@@ -56,7 +73,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Assemble Asset Library zip
+      - name: Assemble & verify Asset Library zip
         run: |
           mkdir -p stage/addons/oim_native/bin
           cp addons/oim_native/oim_native.gdextension stage/addons/oim_native/
@@ -64,6 +81,15 @@ jobs:
           cp icon.png stage/addons/oim_native/
           find artifacts -type f -exec cp {} stage/addons/oim_native/bin/ \;
           ls -lh stage/addons/oim_native/bin/
+          # Verify every library path declared in oim_native.gdextension exists in stage/
+          grep -oE 'res://addons/oim_native/bin/[^"]+' stage/addons/oim_native/oim_native.gdextension | sort -u | while read -r ref; do
+            rel="${ref#res://}"
+            if [ ! -f "stage/$rel" ]; then
+              echo "ERROR: Missing binary referenced by .gdextension: $rel"
+              exit 1
+            fi
+            echo "Verified: $rel"
+          done
           (cd stage && zip -r ../oim-godot-${GITHUB_REF_NAME}.zip addons)
       - uses: softprops/action-gh-release@v2
         with:
