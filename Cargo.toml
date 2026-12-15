@@ -1,6 +1,6 @@
 [package]
 name = "oim-godot"
-version = "0.2.6"
+version = "0.2.8"
 edition = "2024"
 license = "Apache-2.0"
 description = "Official OIM (Object Interactive Media) GDExtension for Godot 4 (GDScript & C#, zero WebView)."

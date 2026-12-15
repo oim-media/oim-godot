@@ -7,6 +7,9 @@ use godot::classes::{
 };
 use godot::prelude::*;
 use oim_render::{OimDocument, RenderOptions};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Arc;
+use std::thread;
 use std::time::Instant;
 
 struct OimGodotExtension;
@@ -14,14 +17,33 @@ struct OimGodotExtension;
 #[gdextension]
 unsafe impl ExtensionLibrary for OimGodotExtension {}
 
+struct RenderJob {
+    generation: u64,
+    doc: Arc<OimDocument>,
+    opts: RenderOptions,
+    width: u32,
+    height: u32,
+}
+
+struct RenderedFrame {
+    generation: u64,
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+    elapsed_ms: f32,
+}
+
 struct OimRenderState {
-    doc: Option<OimDocument>,
+    doc: Option<Arc<OimDocument>>,
     texture: Option<Gd<ImageTexture>>,
-    rgba_buf: Vec<u8>,
     playing: bool,
     anim_elapsed_ms: f64,
     dirty: bool,
     last_render_ms: f32,
+    generation: u64,
+    in_flight: bool,
+    job_tx: Option<Sender<RenderJob>>,
+    frame_rx: Option<Receiver<RenderedFrame>>,
 }
 
 impl Default for OimRenderState {
@@ -29,16 +51,64 @@ impl Default for OimRenderState {
         Self {
             doc: None,
             texture: None,
-            rgba_buf: Vec::new(),
             playing: false,
             anim_elapsed_ms: 0.0,
             dirty: false,
             last_render_ms: 0.0,
+            generation: 0,
+            in_flight: false,
+            job_tx: None,
+            frame_rx: None,
         }
     }
 }
 
 impl OimRenderState {
+    fn ensure_worker(&mut self) {
+        if self.job_tx.is_some() {
+            return;
+        }
+        let (job_tx, job_rx) = mpsc::channel::<RenderJob>();
+        let (frame_tx, frame_rx) = mpsc::channel::<RenderedFrame>();
+
+        thread::Builder::new()
+            .name("oim-godot-render".to_string())
+            .spawn(move || {
+                let mut scratch: Vec<u8> = Vec::new();
+                while let Ok(mut job) = job_rx.recv() {
+                    // Coalesce queued jobs so we always render the freshest state/timestamp.
+                    while let Ok(newer) = job_rx.try_recv() {
+                        job = newer;
+                    }
+                    let needed = (job.width as usize)
+                        .saturating_mul(job.height as usize)
+                        .saturating_mul(4);
+                    if scratch.len() != needed {
+                        scratch.resize(needed, 0);
+                    }
+                    let t0 = Instant::now();
+                    if let Ok((rw, rh)) = job.doc.render_into(&job.opts, &mut scratch) {
+                        let elapsed_ms = t0.elapsed().as_secs_f32() * 1000.0;
+                        let byte_len = (rw as usize) * (rh as usize) * 4;
+                        let frame = RenderedFrame {
+                            generation: job.generation,
+                            width: rw,
+                            height: rh,
+                            rgba: scratch[..byte_len].to_vec(),
+                            elapsed_ms,
+                        };
+                        if frame_tx.send(frame).is_err() {
+                            break;
+                        }
+                    }
+                }
+            })
+            .ok();
+
+        self.job_tx = Some(job_tx);
+        self.frame_rx = Some(frame_rx);
+    }
+
     fn resolve_language(doc: &OimDocument, preferred: &str) -> String {
         let langs = doc.languages();
         if langs.is_empty() {
@@ -50,19 +120,22 @@ impl OimRenderState {
         langs[0].clone()
     }
 
+    /// Loads an `.oim` / `.oim.png` buffer without blocking the main thread on the first
+    /// vector/font render: shows the embedded static PNG fallback immediately and queues
+    /// the dynamic render on the background worker thread.
     fn load_bytes(
         &mut self,
-        bytes: &[u8],
+        bytes: &PackedByteArray,
         verify_signature: bool,
         auto_detect_locale: bool,
         language: &mut GString,
         play_animations: bool,
-    ) -> bool {
-        let doc = match OimDocument::from_bytes_with_policy(bytes, verify_signature) {
-            Ok(d) => d,
+    ) -> (bool, Option<Gd<ImageTexture>>) {
+        let doc = match OimDocument::from_bytes_with_policy(bytes.as_slice(), verify_signature) {
+            Ok(d) => Arc::new(d),
             Err(e) => {
                 godot_warn!("[OIM] Failed to open .oim.png: {e}");
-                return false;
+                return (false, None);
             }
         };
 
@@ -77,31 +150,63 @@ impl OimRenderState {
         self.playing = play_animations && doc.has_animations();
         self.anim_elapsed_ms = 0.0;
         self.doc = Some(doc);
+        self.generation = self.generation.wrapping_add(1);
+        self.in_flight = false;
         self.dirty = true;
-        true
+        self.ensure_worker();
+
+        // Instant static PNG preview so frame 0 is never blank or stuttered.
+        let mut preview_tex = None;
+        let mut preview_img = Image::new_gd();
+        if preview_img.load_png_from_buffer(bytes) == godot::global::Error::OK {
+            if let Some(tex) = ImageTexture::create_from_image(&preview_img) {
+                self.texture = Some(tex.clone());
+                preview_tex = Some(tex);
+            }
+        }
+
+        (true, preview_tex)
     }
 
-    fn render_frame(
+    fn compute_target_size(doc: &OimDocument, max_width: i32, hint_width: Option<u32>) -> (u32, u32) {
+        let src_w = doc.width().max(1);
+        let src_h = doc.height().max(1);
+        let mut cap_w = src_w;
+        if max_width > 0 && cap_w > max_width as u32 {
+            cap_w = max_width as u32;
+        }
+        if let Some(hw) = hint_width {
+            if hw >= 64 && hw < cap_w {
+                cap_w = hw;
+            }
+        }
+        if cap_w < src_w {
+            let scale = cap_w as f32 / src_w as f32;
+            let w = cap_w.max(1);
+            let h = (src_h as f32 * scale).round().max(1.0) as u32;
+            (w, h)
+        } else {
+            (src_w, src_h)
+        }
+    }
+
+    fn dispatch_render(
         &mut self,
         language: &str,
         palette: &str,
         max_width: i32,
+        hint_width: Option<u32>,
         time_ms: Option<f64>,
-    ) -> Option<Gd<ImageTexture>> {
-        let doc = self.doc.as_ref()?;
-        let mut w = doc.width().max(1);
-        let mut h = doc.height().max(1);
-        if max_width > 0 && w > max_width as u32 {
-            let scale = max_width as f32 / w as f32;
-            w = (w as f32 * scale).round().max(1.0) as u32;
-            h = (h as f32 * scale).round().max(1.0) as u32;
-        }
+    ) {
+        let Some(doc) = self.doc.as_ref().cloned() else {
+            return;
+        };
+        self.ensure_worker();
+        let Some(tx) = self.job_tx.as_ref() else {
+            return;
+        };
 
-        let needed = (w as usize).saturating_mul(h as usize).saturating_mul(4);
-        if self.rgba_buf.len() != needed {
-            self.rgba_buf.resize(needed, 0);
-        }
-
+        let (w, h) = Self::compute_target_size(&doc, max_width, hint_width);
         let opts = RenderOptions {
             language: if language.is_empty() {
                 None
@@ -119,18 +224,46 @@ impl OimRenderState {
             time_ms,
         };
 
-        let t0 = Instant::now();
-        let Ok((rw, rh)) = doc.render_into(&opts, &mut self.rgba_buf) else {
-            return None;
+        let job = RenderJob {
+            generation: self.generation,
+            doc,
+            opts,
+            width: w,
+            height: h,
         };
-        self.last_render_ms = t0.elapsed().as_secs_f32() * 1000.0;
-        self.dirty = false;
+        if tx.send(job).is_ok() {
+            self.in_flight = true;
+            self.dirty = false;
+        }
+    }
 
-        let packed = PackedByteArray::from(&self.rgba_buf[..(rw as usize) * (rh as usize) * 4]);
-        let img = Image::create_from_data(rw as i32, rh as i32, false, Format::RGBA8, &packed)?;
+    /// Drains any completed frame from the background worker without blocking.
+    /// Returns `Some(new_tex)` only when a new `ImageTexture` had to be allocated.
+    fn poll_completed_frame(&mut self) -> Option<Gd<ImageTexture>> {
+        let rx = self.frame_rx.as_ref()?;
+        let mut latest: Option<RenderedFrame> = None;
+        while let Ok(frame) = rx.try_recv() {
+            if frame.generation == self.generation {
+                latest = Some(frame);
+            }
+            self.in_flight = false;
+        }
+        let frame = latest?;
+        self.last_render_ms = frame.elapsed_ms;
+
+        let packed = PackedByteArray::from(frame.rgba.as_slice());
+        let img = Image::create_from_data(
+            frame.width as i32,
+            frame.height as i32,
+            false,
+            Format::RGBA8,
+            &packed,
+        )?;
 
         let needs_new = match &self.texture {
-            Some(tex) => tex.get_width() != rw as i32 || tex.get_height() != rh as i32,
+            Some(tex) => {
+                tex.get_width() != frame.width as i32 || tex.get_height() != frame.height as i32
+            }
             None => true,
         };
         if needs_new {
@@ -203,6 +336,10 @@ impl ITextureRect for OimTextureRect {
     }
 
     fn process(&mut self, delta: f64) {
+        if let Some(new_tex) = self.state.poll_completed_frame() {
+            self.base_mut().set_texture(&new_tex.upcast::<Texture2D>());
+        }
+
         if self.state.doc.is_none() {
             return;
         }
@@ -210,26 +347,41 @@ impl ITextureRect for OimTextureRect {
             .state
             .doc
             .as_ref()
-            .is_some_and(OimDocument::has_animations);
+            .is_some_and(|d| d.has_animations());
+
         if self.state.playing && has_anim {
             self.state.anim_elapsed_ms += delta * 1000.0;
-            let t = self.state.anim_elapsed_ms;
-            self.render_now(Some(t));
+            if !self.state.in_flight || self.state.dirty {
+                let t = self.state.anim_elapsed_ms;
+                self.queue_render(Some(t));
+            }
         } else if self.state.dirty {
-            self.render_now(None);
+            self.queue_render(None);
         }
     }
 }
 
 #[godot_api]
 impl OimTextureRect {
-    fn render_now(&mut self, time_ms: Option<f64>) {
+    fn viewport_hint_width(&self) -> Option<u32> {
+        let sz = self.base().get_size();
+        if sz.x > 64.0 && sz.y > 64.0 {
+            // Render at up to 1.5x logical control width for crisp HiDPI text without oversampling.
+            let doc = self.state.doc.as_ref()?;
+            let aspect = doc.width().max(1) as f32 / doc.height().max(1) as f32;
+            let fit_w = sz.x.min(sz.y * aspect);
+            Some((fit_w * 1.5).round().max(128.0) as u32)
+        } else {
+            None
+        }
+    }
+
+    fn queue_render(&mut self, time_ms: Option<f64>) {
         let lang = self.language.to_string();
         let pal = self.palette.to_string();
         let max_w = self.max_width;
-        if let Some(new_tex) = self.state.render_frame(&lang, &pal, max_w, time_ms) {
-            self.base_mut().set_texture(&new_tex.upcast::<Texture2D>());
-        }
+        let hint_w = self.viewport_hint_width();
+        self.state.dispatch_render(&lang, &pal, max_w, hint_w, time_ms);
     }
 
     #[func]
@@ -244,16 +396,19 @@ impl OimTextureRect {
 
     #[func]
     pub fn load_from_bytes(&mut self, bytes: PackedByteArray) -> bool {
-        let ok = self.state.load_bytes(
-            bytes.as_slice(),
+        let (ok, preview_tex) = self.state.load_bytes(
+            &bytes,
             self.verify_signature,
             self.auto_detect_locale,
             &mut self.language,
             self.play_animations,
         );
+        if let Some(tex) = preview_tex {
+            self.base_mut().set_texture(&tex.upcast::<Texture2D>());
+        }
         if ok {
             let t = if self.state.playing { Some(0.0) } else { None };
-            self.render_now(t);
+            self.queue_render(t);
         }
         ok
     }
@@ -276,7 +431,7 @@ impl OimTextureRect {
         }
         self.state.dirty = true;
         if self.state.doc.is_some() && !self.state.playing {
-            self.render_now(None);
+            self.queue_render(None);
         }
     }
 
@@ -290,7 +445,7 @@ impl OimTextureRect {
         self.palette = new_palette;
         self.state.dirty = true;
         if self.state.doc.is_some() && !self.state.playing {
-            self.render_now(None);
+            self.queue_render(None);
         }
     }
 
@@ -310,7 +465,7 @@ impl OimTextureRect {
         self.state
             .doc
             .as_ref()
-            .is_some_and(OimDocument::has_animations)
+            .is_some_and(|d| d.has_animations())
     }
 
     #[func]
@@ -344,25 +499,25 @@ impl OimTextureRect {
     }
 
     #[func]
-    pub fn hit_test_local(&self, local_pos: Vector2, interactive_only: bool) -> GString {
+    pub fn hit_test_local(&self, local_pos: Vector2) -> GString {
         let Some(doc) = &self.state.doc else {
             return GString::new();
         };
-        let size = self.base().get_size();
-        if size.x <= 0.0 || size.y <= 0.0 {
+        let rect_size = self.base().get_size();
+        if rect_size.x <= 0.0 || rect_size.y <= 0.0 {
             return GString::new();
         }
-        let px = (local_pos.x / size.x).clamp(0.0, 1.0) * doc.width() as f32;
-        let py = (local_pos.y / size.y).clamp(0.0, 1.0) * doc.height() as f32;
-        match doc.hit_test(px, py, interactive_only) {
-            Some(id) => GString::from(&id),
+        let doc_x = (local_pos.x / rect_size.x) * doc.width() as f32;
+        let doc_y = (local_pos.y / rect_size.y) * doc.height() as f32;
+        match doc.hit_test(doc_x, doc_y, false) {
+            Some(slot_id) => GString::from(slot_id.as_str()),
             None => GString::new(),
         }
     }
 }
 
-/// Drop-in Godot 4 2D world node (`Sprite2D`) that renders signed, multilingual, animated `.oim.png`
-/// files natively in Rust with zero WebView.
+/// Drop-in Godot 4 2D sprite (`Sprite2D`) for rendering signed, multilingual, animated `.oim.png`
+/// artwork directly in 2D scenes.
 #[derive(GodotClass)]
 #[class(base=Sprite2D)]
 pub struct OimSprite2D {
@@ -418,6 +573,10 @@ impl ISprite2D for OimSprite2D {
     }
 
     fn process(&mut self, delta: f64) {
+        if let Some(new_tex) = self.state.poll_completed_frame() {
+            self.base_mut().set_texture(&new_tex.upcast::<Texture2D>());
+        }
+
         if self.state.doc.is_none() {
             return;
         }
@@ -425,26 +584,27 @@ impl ISprite2D for OimSprite2D {
             .state
             .doc
             .as_ref()
-            .is_some_and(OimDocument::has_animations);
+            .is_some_and(|d| d.has_animations());
+
         if self.state.playing && has_anim {
             self.state.anim_elapsed_ms += delta * 1000.0;
-            let t = self.state.anim_elapsed_ms;
-            self.render_now(Some(t));
+            if !self.state.in_flight || self.state.dirty {
+                let t = self.state.anim_elapsed_ms;
+                self.queue_render(Some(t));
+            }
         } else if self.state.dirty {
-            self.render_now(None);
+            self.queue_render(None);
         }
     }
 }
 
 #[godot_api]
 impl OimSprite2D {
-    fn render_now(&mut self, time_ms: Option<f64>) {
+    fn queue_render(&mut self, time_ms: Option<f64>) {
         let lang = self.language.to_string();
         let pal = self.palette.to_string();
         let max_w = self.max_width;
-        if let Some(new_tex) = self.state.render_frame(&lang, &pal, max_w, time_ms) {
-            self.base_mut().set_texture(&new_tex.upcast::<Texture2D>());
-        }
+        self.state.dispatch_render(&lang, &pal, max_w, None, time_ms);
     }
 
     #[func]
@@ -459,16 +619,19 @@ impl OimSprite2D {
 
     #[func]
     pub fn load_from_bytes(&mut self, bytes: PackedByteArray) -> bool {
-        let ok = self.state.load_bytes(
-            bytes.as_slice(),
+        let (ok, preview_tex) = self.state.load_bytes(
+            &bytes,
             self.verify_signature,
             self.auto_detect_locale,
             &mut self.language,
             self.play_animations,
         );
+        if let Some(tex) = preview_tex {
+            self.base_mut().set_texture(&tex.upcast::<Texture2D>());
+        }
         if ok {
             let t = if self.state.playing { Some(0.0) } else { None };
-            self.render_now(t);
+            self.queue_render(t);
         }
         ok
     }
@@ -491,7 +654,7 @@ impl OimSprite2D {
         }
         self.state.dirty = true;
         if self.state.doc.is_some() && !self.state.playing {
-            self.render_now(None);
+            self.queue_render(None);
         }
     }
 
@@ -505,7 +668,7 @@ impl OimSprite2D {
         self.palette = new_palette;
         self.state.dirty = true;
         if self.state.doc.is_some() && !self.state.playing {
-            self.render_now(None);
+            self.queue_render(None);
         }
     }
 
@@ -515,7 +678,7 @@ impl OimSprite2D {
             .state
             .doc
             .as_ref()
-            .is_some_and(OimDocument::has_animations)
+            .is_some_and(|d| d.has_animations())
         {
             self.state.playing = true;
         }

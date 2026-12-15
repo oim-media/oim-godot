@@ -38,7 +38,7 @@ theme_override_constants/separation = 12
 
 [node name="TopBar" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Brand" type="Label" parent="Margin/VBox/TopBar"]
 layout_mode = 2
@@ -49,18 +49,24 @@ text = "OIM Native"
 [node name="Sep1" type="VSeparator" parent="Margin/VBox/TopBar"]
 layout_mode = 2
 
-[node name="BtnMarea" type="Button" parent="Margin/VBox/TopBar"]
+[node name="BtnBanner" type="Button" parent="Margin/VBox/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
-text = "Red Sail (Animated)"
+text = "Godot 4 Banner"
 
-[node name="BtnMark" type="Button" parent="Margin/VBox/TopBar"]
+[node name="BtnSword" type="Button" parent="Margin/VBox/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
-text = "Mark Card"
+text = "Aether Blade (RPG)"
+
+[node name="BtnSail" type="Button" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Red Sail (Poster)"
 
 [node name="Sep2" type="VSeparator" parent="Margin/VBox/TopBar"]
 layout_mode = 2
@@ -114,7 +120,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 expand_mode = 1
 stretch_mode = 5
-max_width = 1024
+max_width = 1200
 
 [node name="StatusLabel" type="Label" parent="Margin/VBox"]
 unique_name_in_owner = true

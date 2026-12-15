@@ -7,8 +7,17 @@
 Native **GDExtension** plugin for **Godot 4.2+** (works with both **GDScript** and **C#** — no .NET runtime required) that renders signed [OIM (Object Interactive Media)](https://oim.media/) `.oim` / `.oim.png` images natively via [`oim-render`](https://crates.io/crates/oim-render) with **zero WebView**.
 
 <p align="center">
-  <img src="docs/screenshots/01-red-sail-es.png" width="49%" alt="Red Sail in Spanish inside Godot 4" />
-  <img src="docs/screenshots/02-red-sail-en.png" width="49%" alt="Same .oim file switched to English live in Godot 4" />
+  <img src="docs/oim-godot-demo.gif" width="840" alt="OIM Native running live in Godot 4 — switching languages and Dark/Light themes with zero WebView" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/01-godot-banner-en.png" width="49%" alt="OIM for Godot 4 banner in English (Dark)" />
+  <img src="docs/screenshots/02-godot-banner-es-light.png" width="49%" alt="Same 2.3 KB .oim file switched to Spanish (Light)" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/03-aether-blade-en.png" width="49%" alt="Aether Blade RPG item card in English (Dark)" />
+  <img src="docs/screenshots/04-aether-blade-es-light.png" width="49%" alt="Same RPG item card switched to Spanish (Light)" />
 </p>
 
 ## Features

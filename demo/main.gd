@@ -1,27 +1,32 @@
 extends Control
 
 const ARTWORKS := {
-	"marea": {
-		"title": "Red Sail",
-		"path": "res://assets/marea_baja.oim",
+	"banner": {
+		"title": "OIM for Godot 4",
+		"path": "res://assets/godot_banner.oim",
 	},
-	"mark": {
-		"title": "Mark Card",
-		"path": "res://assets/mark_card.oim",
+	"sword": {
+		"title": "Aether Blade (RPG Card)",
+		"path": "res://assets/aether_blade.oim",
+	},
+	"sail": {
+		"title": "Red Sail (Poster)",
+		"path": "res://assets/marea_baja.oim",
 	},
 }
 
 const PALETTES := ["", "dark", "light"]
 
 @onready var oim_view: OimTextureRect = %OimView
-@onready var btn_marea: Button = %BtnMarea
-@onready var btn_mark: Button = %BtnMark
+@onready var btn_banner: Button = %BtnBanner
+@onready var btn_sword: Button = %BtnSword
+@onready var btn_sail: Button = %BtnSail
 @onready var lang_box: HBoxContainer = %LangBox
 @onready var palette_option: OptionButton = %PaletteOption
 @onready var btn_play_pause: Button = %BtnPlayPause
 @onready var status_label: Label = %StatusLabel
 
-var current_key := "marea"
+var current_key := "banner"
 var lang_buttons: Dictionary = {}
 var status_accum := 0.0
 
@@ -31,42 +36,92 @@ func _ready() -> void:
 	palette_option.add_item("Light", 2)
 	palette_option.item_selected.connect(_on_palette_selected)
 
-	btn_marea.pressed.connect(func(): _load_artwork("marea"))
-	btn_mark.pressed.connect(func(): _load_artwork("mark"))
+	btn_banner.pressed.connect(func(): _load_artwork("banner"))
+	btn_sword.pressed.connect(func(): _load_artwork("sword"))
+	btn_sail.pressed.connect(func(): _load_artwork("sail"))
 	btn_play_pause.pressed.connect(_on_toggle_play)
 
-	_load_artwork("marea")
+	_load_artwork("banner")
 
-	if "--capture-screenshots" in OS.get_cmdline_user_args():
+	var user_args := OS.get_cmdline_user_args()
+	if "--capture-screenshots" in user_args:
 		_capture_screenshots()
+	elif "--capture-gif-frames" in user_args:
+		_capture_gif_frames()
 
 func _capture_screenshots() -> void:
 	var out_dir := ProjectSettings.globalize_path("res://../docs/screenshots")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	get_window().size = Vector2i(1280, 720)
 
-	# 1. Red Sail (ES)
-	_load_artwork("marea")
+	# 1. Godot 4 Banner (EN, Dark)
+	_load_artwork("banner")
+	_on_select_lang("en")
+	palette_option.select(1)
+	_on_palette_selected(1)
+	await get_tree().create_timer(0.45).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-godot-banner-en.png"))
+
+	# 2. Godot 4 Banner (ES, Light)
 	_on_select_lang("es")
+	palette_option.select(2)
+	_on_palette_selected(2)
+	await get_tree().create_timer(0.45).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-godot-banner-es-light.png"))
+
+	# 3. Aether Blade RPG Item Card (EN, Dark)
+	_load_artwork("sword")
+	_on_select_lang("en")
+	palette_option.select(1)
+	_on_palette_selected(1)
 	await get_tree().create_timer(0.6).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-red-sail-es.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-aether-blade-en.png"))
 
-	# 2. Red Sail (EN)
-	_on_select_lang("en")
+	# 4. Aether Blade RPG Item Card (ES, Light)
+	_on_select_lang("es")
+	palette_option.select(2)
+	_on_palette_selected(2)
 	await get_tree().create_timer(0.5).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-red-sail-en.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("04-aether-blade-es-light.png"))
 
-	# 3. Mark Card
-	_load_artwork("mark")
-	_on_select_lang("en")
-	await get_tree().create_timer(0.3).timeout
-	_update_status()
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-mark-card.png"))
+	get_tree().quit()
+
+func _capture_gif_frames() -> void:
+	var out_dir := ProjectSettings.globalize_path("res://../docs/gif_frames")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	get_window().size = Vector2i(960, 540)
+
+	var frame_idx := 0
+	var steps := [
+		["banner", "en", 1, 14],
+		["banner", "es", 1, 14],
+		["banner", "fr", 2, 14],
+		["sword", "en", 1, 14],
+		["sword", "es", 1, 14],
+		["sword", "fr", 2, 14],
+	]
+	for step in steps:
+		if current_key != step[0]:
+			_load_artwork(step[0])
+		_on_select_lang(step[1])
+		palette_option.select(step[2])
+		_on_palette_selected(step[2])
+		await get_tree().create_timer(0.25).timeout
+		for i in range(step[3]):
+			_update_status()
+			await RenderingServer.frame_post_draw
+			var fname := "frame_%03d.png" % frame_idx
+			get_viewport().get_texture().get_image().save_png(out_dir.path_join(fname))
+			frame_idx += 1
+			await get_tree().create_timer(0.08).timeout
 
 	get_tree().quit()
 
@@ -78,8 +133,9 @@ func _process(delta: float) -> void:
 
 func _load_artwork(key: String) -> void:
 	current_key = key
-	btn_marea.button_pressed = (key == "marea")
-	btn_mark.button_pressed = (key == "mark")
+	btn_banner.button_pressed = (key == "banner")
+	btn_sword.button_pressed = (key == "sword")
+	btn_sail.button_pressed = (key == "sail")
 
 	var info: Dictionary = ARTWORKS[key]
 	var ok := oim_view.load_from_file(info["path"])
@@ -143,7 +199,7 @@ func _update_status() -> void:
 		pal = "default"
 	var ms := oim_view.get_last_render_ms()
 	var state := "Playing" if oim_view.is_playing() else ("Paused" if oim_view.has_animations() else "Static")
-	status_label.text = "%s · %dx%d · Lang: %s · Palette: %s · %s · %.1f ms/frame · 0 WebView (Rust GDExtension)" % [
+	status_label.text = "%s · %dx%d · Lang: %s · Palette: %s · %s · %.1f ms (async thread) · 0 WebView" % [
 		info["title"],
 		sz.x,
 		sz.y,
