@@ -1,0 +1,5 @@
+# Keep Godot Asset Library downloads minimal (only addons/oim_native + LICENSE)
+.* export-ignore
+.github export-ignore
+README.md export-ignore
+icon.png export-ignore
