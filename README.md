@@ -1,50 +1,63 @@
-# OIM Native for Godot 4 (.NET)
+# OIM Native for Godot 4
 
-[![nuget](https://img.shields.io/nuget/v/OimMedia.Native)](https://www.nuget.org/packages/OimMedia.Native)
-[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Godot 4.2+](https://img.shields.io/badge/Godot-4.2%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org/)
+[![GDExtension](https://img.shields.io/badge/GDExtension-Rust%20%28GDScript%20%2B%20C%23%29-f59e0b)](https://oim.media/)
 
-Render signed, multilingual, animated **`.oim.png`** interactive images directly in **Godot 4 (.NET)** using **`OimTextureRect`** (UI) and **`OimSprite2D`** (2D scenes) — **zero WebView, 48/48 OIM 2.0 visual parity, Windows / Linux / macOS**.
+Native **GDExtension** plugin for **Godot 4.2+** (works with both **GDScript** and **C#** — no .NET runtime required) that renders signed [OIM (Object Interactive Media)](https://oim.media/) `.oim` / `.oim.png` images natively via [`oim-render`](https://crates.io/crates/oim-render) with **zero WebView**.
 
-One signed `.oim.png` file replaces 10+ localized PNGs per in-game banner, sign, card, or poster.
+## Features
 
----
+- **`OimTextureRect`** (extends `TextureRect`) — drop-in UI node for menus, cards, posters, HUDs, and stores.
+- **`OimSprite2D`** (extends `Sprite2D`) — drop-in 2D world sprite for in-game billboards, posters, and props.
+- **Instant localization** — auto-detects `OS.get_locale_language()` or switches languages live with `set_language("es")` / `set_language("en")`.
+- **Theme palettes** — `set_palette("dark")` / `set_palette("light")` / `set_palette("")`.
+- **Native animations** — smooth keyframe & text animations with `play()` / `pause()` / `has_animations()`.
+- **Cryptographic verification** — verifies embedded ECDSA P-256 signatures out of the box.
+- **Hit-testing** — `hit_test_local(pos)` returns the interactive slot ID under a pointer click.
 
-## Installation
+## Quick Start (GDScript)
 
-1. Install this addon from the **Godot Asset Library** (or copy `addons/oim_native/` into your project's `res://addons/oim_native/`).
-2. Add the official native renderer package to your Godot `.csproj` (bundles `oim.dll`, `liboim.so`, and `liboim.dylib` automatically):
-   ```bash
-   dotnet add package OimMedia.Native
-   ```
-3. Build C# in Godot (**Project → Tools → C# → Build**) and enable **OIM Native** in **Project → Project Settings → Plugins**.
-
-> **Important:** For every `.oim.png` file in your Godot project, select it in the FileSystem dock → **Import** tab → **`Import As: Keep File (No Import)`** → **Reimport**. This preserves the signed `OIM_Data` metadata chunk instead of re-encoding it to `.ctex`.
-
----
-
-## Quick Start
-
-Add **`OimTextureRect`** (UI / Control) or **`OimSprite2D`** (2D world) from **Add Child Node**, set **`Oim File Path`** in the Inspector (e.g. `res://assets/banner.oim.png`), and leave **`Auto Detect Locale`** enabled.
-
-Switch languages or themes at runtime from **C#** or **GDScript**:
-
-```csharp
-// C#
-GetNode<Oim.Godot.OimTextureRect>("PromoBanner").SetLanguage("es");
-GetNode<Oim.Godot.OimTextureRect>("PromoBanner").SetPalette("dark");
-```
+1. Download the latest release zip from [Releases](https://github.com/oim-media/oim-godot/releases) (or install from the Godot Asset Library) and copy `addons/oim_native/` into your Godot project.
+2. Add an **`OimTextureRect`** or **`OimSprite2D`** node to your scene (they appear directly in Godot's *Create New Node* dialog).
+3. Save your `.oim.png` file with the `.oim` extension (e.g. `res://assets/poster.oim`) so Godot preserves the raw signed bytes without re-encoding to `.ctex`, and set `oim_file_path` in the Inspector or load via GDScript:
 
 ```gdscript
-# GDScript
-$PromoBanner.Call("SetLanguage", "ja")
-$PromoBanner.Call("SetPalette", "dark")
+@onready var poster: OimTextureRect = $OimTextureRect
+
+func _ready() -> void:
+    poster.load_from_file("res://assets/poster.oim")
+
+func _on_spanish_pressed() -> void:
+    poster.set_language("es")
+
+func _on_dark_mode_toggled(enabled: bool) -> void:
+    poster.set_palette("dark" if enabled else "light")
 ```
 
-## Powered by
+## Interactive Demo
 
-- [`oim-media/oim-native`](https://github.com/oim-media/oim-native) — Pure-Rust CPU renderer (`oim-render` + `liboim`) and `OimMedia.Native` NuGet package.
-- [Documentation](https://oim.media/docs/players/native) · [OIM Ecosystem](https://oim.media)
+This repository includes a ready-to-run Godot 4 demo in [`demo/`](demo/) showcasing live artwork switching, language switching, palette switching, Play/Pause animation control, and frame-time telemetry:
+
+```bash
+cargo build --release
+cp target/release/oim_godot.dll demo/addons/oim_native/bin/oim_godot.windows.x86_64.dll
+godot --path demo
+```
+
+## Building from Source
+
+Requires Rust 1.85+ (`cargo`):
+
+```bash
+cargo build --release
+```
+
+Copy the compiled shared library into `addons/oim_native/bin/`:
+- Windows: `target/release/oim_godot.dll` -> `addons/oim_native/bin/oim_godot.windows.x86_64.dll`
+- Linux: `target/release/liboim_godot.so` -> `addons/oim_native/bin/liboim_godot.linux.x86_64.so`
+- macOS: `target/release/liboim_godot.dylib` -> `addons/oim_native/bin/liboim_godot.macos.universal.dylib`
 
 ## License
 
-Apache-2.0 — Copyright (c) 2026 Xue Studios LLC.
+Apache-2.0 — see [LICENSE](LICENSE).

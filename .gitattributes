@@ -1,5 +1,12 @@
-# Keep Godot Asset Library downloads minimal (only addons/oim_native + LICENSE)
-.* export-ignore
-.github export-ignore
-README.md export-ignore
-icon.png export-ignore
+# Normalize line endings
+* text=auto eol=lf
+
+# Exclude repository meta & source files when downloading from Godot Asset Library
+/.* export-ignore
+/Cargo.toml export-ignore
+/Cargo.lock export-ignore
+/src export-ignore
+/demo export-ignore
+/README.md export-ignore
+/LICENSE export-ignore
+/icon.png export-ignore

@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      oim:
+        patterns:
+          - "oim-*"
+        update-types:
+          - "minor"
+          - "patch"

@@ -1,0 +1,71 @@
+name: Build & Release GDExtension
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x86_64
+            os: windows-latest
+            src: target/release/oim_godot.dll
+            dst: oim_godot.windows.x86_64.dll
+          - name: linux-x86_64
+            os: ubuntu-latest
+            src: target/release/liboim_godot.so
+            dst: liboim_godot.linux.x86_64.so
+          - name: macos-arm64
+            os: macos-latest
+            src: target/release/liboim_godot.dylib
+            dst: liboim_godot.macos.universal.dylib
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release GDExtension
+        run: cargo build --release
+      - name: Stage binary
+        shell: bash
+        run: |
+          mkdir -p dist/bin
+          cp "${{ matrix.src }}" "dist/bin/${{ matrix.dst }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gdextension-${{ matrix.name }}
+          path: dist/bin/${{ matrix.dst }}
+
+  release:
+    name: Package & Publish Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Assemble Asset Library zip
+        run: |
+          mkdir -p stage/addons/oim_native/bin
+          cp addons/oim_native/oim_native.gdextension stage/addons/oim_native/
+          cp LICENSE stage/addons/oim_native/
+          cp icon.png stage/addons/oim_native/
+          find artifacts -type f -exec cp {} stage/addons/oim_native/bin/ \;
+          ls -lh stage/addons/oim_native/bin/
+          (cd stage && zip -r ../oim-godot-${GITHUB_REF_NAME}.zip addons)
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: oim-godot-${{ github.ref_name }}.zip
+          generate_release_notes: true

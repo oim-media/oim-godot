@@ -1,0 +1,124 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.067, 0.071, 0.086, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Brand" type="Label" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.961, 0.62, 0.043, 1)
+theme_override_font_sizes/font_size = 18
+text = "OIM Native"
+
+[node name="Sep1" type="VSeparator" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+
+[node name="BtnMarea" type="Button" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Marea Baja (Animated)"
+
+[node name="BtnMark" type="Button" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Mark Card"
+
+[node name="Sep2" type="VSeparator" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+
+[node name="LangLabel" type="Label" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.631, 0.631, 0.667, 1)
+text = "Lang:"
+
+[node name="LangBox" type="HBoxContainer" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Sep3" type="VSeparator" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+
+[node name="PaletteLabel" type="Label" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.631, 0.631, 0.667, 1)
+text = "Palette:"
+
+[node name="PaletteOption" type="OptionButton" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Margin/VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnPlayPause" type="Button" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pause"
+
+[node name="StagePanel" type="PanelContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StageMargin" type="MarginContainer" parent="Margin/VBox/StagePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="OimView" type="OimTextureRect" parent="Margin/VBox/StagePanel/StageMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+max_width = 1024
+
+[node name="StatusLabel" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.631, 0.631, 0.667, 1)
+theme_override_font_sizes/font_size = 13
+text = "Loading..."

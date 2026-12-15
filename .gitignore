@@ -1,0 +1,15 @@
+# Rust build artifacts
+/target/
+
+# Godot 4 cache & local editor metadata
+.godot/
+demo/.godot/
+*.import
+
+# Prebuilt native binaries (distributed via GitHub Releases / Asset Library zip)
+addons/oim_native/bin/*.dll
+addons/oim_native/bin/*.so
+addons/oim_native/bin/*.dylib
+demo/addons/oim_native/bin/*.dll
+demo/addons/oim_native/bin/*.so
+demo/addons/oim_native/bin/*.dylib

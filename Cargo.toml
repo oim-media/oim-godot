@@ -1,0 +1,21 @@
+[package]
+name = "oim-godot"
+version = "0.2.6"
+edition = "2024"
+license = "Apache-2.0"
+description = "Official OIM (Object Interactive Media) GDExtension for Godot 4 (GDScript & C#, zero WebView)."
+repository = "https://github.com/oim-media/oim-godot"
+
+[lib]
+name = "oim_godot"
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = { version = "0.5.6", features = ["api-4-2"] }
+oim-render = "0.2.6"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
