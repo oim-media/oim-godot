@@ -7,17 +7,17 @@
 Native **GDExtension** plugin for **Godot 4.2+** (works with both **GDScript** and **C#** — no .NET runtime required) that renders signed [OIM (Object Interactive Media)](https://oim.media/) `.oim` / `.oim.png` images natively via [`oim-render`](https://crates.io/crates/oim-render) with **zero WebView**.
 
 <p align="center">
-  <img src="docs/oim-godot-demo.gif" width="840" alt="OIM Native running live in Godot 4 — Meadow Chronicles title screen, Godot 4 Banner, and Aether Blade RPG card switching languages and Dark/Light themes with zero WebView" />
+  <img src="docs/oim-godot-demo.gif" width="840" alt="OIM Native running live in Godot 4 — Windmill Skies 16:9 game capsule, Meadow Chronicles title screen, and Godot 4 Banner switching languages and Dark/Light themes with zero WebView" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/01-meadow-chronicles-en.png" width="49%" alt="Meadow Chronicles indie game title screen in English inside Godot 4" />
-  <img src="docs/screenshots/03-meadow-chronicles-ja.png" width="49%" alt="Same signed .oim file switched live to Japanese (草原の物語) in Godot 4" />
+  <img src="docs/screenshots/01-windmill-skies-en.png" width="49%" alt="Windmill Skies 16:9 indie game capsule in English inside Godot 4" />
+  <img src="docs/screenshots/03-windmill-skies-ja.png" width="49%" alt="Same 360 KB signed .oim game capsule switched live to Japanese (風車の空) in Godot 4" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/04-godot-banner-en.png" width="49%" alt="OIM for Godot 4 vector banner (2.3 KB) in Dark mode" />
-  <img src="docs/screenshots/05-aether-blade-es-light.png" width="49%" alt="Aether Blade RPG item card switched live to Spanish and Light mode" />
+  <img src="docs/screenshots/04-meadow-chronicles-en.png" width="49%" alt="Meadow Chronicles indie game title screen with foreground depth cutout in Godot 4" />
+  <img src="docs/screenshots/05-godot-banner-es-light.png" width="49%" alt="OIM for Godot 4 vector banner (2.3 KB) switched live to Spanish and Light mode" />
 </p>
 
 ## Features

@@ -1,6 +1,10 @@
 extends Control
 
 const ARTWORKS := {
+	"windmill": {
+		"title": "Windmill Skies (Game Capsule)",
+		"path": "res://assets/windmill_skies.oim",
+	},
 	"meadow": {
 		"title": "Meadow Chronicles (Title Screen)",
 		"path": "res://assets/meadow_chronicles.oim",
@@ -18,6 +22,7 @@ const ARTWORKS := {
 const PALETTES := ["", "dark", "light"]
 
 @onready var oim_view: OimTextureRect = %OimView
+@onready var btn_windmill: Button = %BtnWindmill
 @onready var btn_meadow: Button = %BtnMeadow
 @onready var btn_banner: Button = %BtnBanner
 @onready var btn_sword: Button = %BtnSword
@@ -26,7 +31,7 @@ const PALETTES := ["", "dark", "light"]
 @onready var btn_play_pause: Button = %BtnPlayPause
 @onready var status_label: Label = %StatusLabel
 
-var current_key := "meadow"
+var current_key := "windmill"
 var lang_buttons: Dictionary = {}
 var status_accum := 0.0
 var last_clicked_slot := ""
@@ -37,6 +42,7 @@ func _ready() -> void:
 	palette_option.add_item("Light", 2)
 	palette_option.item_selected.connect(_on_palette_selected)
 
+	btn_windmill.pressed.connect(func(): _load_artwork("windmill"))
 	btn_meadow.pressed.connect(func(): _load_artwork("meadow"))
 	btn_banner.pressed.connect(func(): _load_artwork("banner"))
 	btn_sword.pressed.connect(func(): _load_artwork("sword"))
@@ -45,7 +51,7 @@ func _ready() -> void:
 	oim_view.slot_clicked.connect(_on_slot_clicked)
 	oim_view.language_changed.connect(func(_lang): _update_status())
 
-	_load_artwork("meadow")
+	_load_artwork("windmill")
 
 	var user_args := OS.get_cmdline_user_args()
 	if "--capture-screenshots" in user_args:
@@ -58,49 +64,47 @@ func _capture_screenshots() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	get_window().size = Vector2i(1280, 720)
 
-	# 1. Meadow Chronicles (EN)
-	_load_artwork("meadow")
+	# 1. Windmill Skies 16:9 Game Capsule (EN)
+	_load_artwork("windmill")
 	_on_select_lang("en")
 	while oim_view.get_last_render_ms() <= 0.0:
 		await get_tree().process_frame
-	await get_tree().create_timer(0.35).timeout
-	_update_status()
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-meadow-chronicles-en.png"))
-
-	# 2. Meadow Chronicles (ES)
-	_on_select_lang("es")
-	await get_tree().create_timer(0.6).timeout
-	_update_status()
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-meadow-chronicles-es.png"))
-
-	# 3. Meadow Chronicles (JA)
-	_on_select_lang("ja")
-	await get_tree().create_timer(0.6).timeout
-	_update_status()
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-meadow-chronicles-ja.png"))
-
-	# 4. Godot 4 Banner (EN, Dark)
-	_load_artwork("banner")
-	_on_select_lang("en")
-	palette_option.select(1)
-	_on_palette_selected(1)
 	await get_tree().create_timer(0.45).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("04-godot-banner-en.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-windmill-skies-en.png"))
 
-	# 5. Aether Blade RPG Card (ES, Light)
-	_load_artwork("sword")
+	# 2. Windmill Skies 16:9 Game Capsule (ES)
 	_on_select_lang("es")
-	palette_option.select(2)
-	_on_palette_selected(2)
+	await get_tree().create_timer(0.5).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-windmill-skies-es.png"))
+
+	# 3. Windmill Skies 16:9 Game Capsule (JA)
+	_on_select_lang("ja")
+	await get_tree().create_timer(0.5).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-windmill-skies-ja.png"))
+
+	# 4. Meadow Chronicles (EN)
+	_load_artwork("meadow")
+	_on_select_lang("en")
 	await get_tree().create_timer(0.6).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("05-aether-blade-es-light.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("04-meadow-chronicles-en.png"))
+
+	# 5. Godot 4 Banner (ES, Light)
+	_load_artwork("banner")
+	_on_select_lang("es")
+	palette_option.select(2)
+	_on_palette_selected(2)
+	await get_tree().create_timer(0.45).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("05-godot-banner-es-light.png"))
 
 	get_tree().quit()
 
@@ -111,13 +115,13 @@ func _capture_gif_frames() -> void:
 
 	var frame_idx := 0
 	var steps := [
+		["windmill", "en", 0, 14],
+		["windmill", "es", 0, 14],
+		["windmill", "ja", 0, 14],
 		["meadow", "en", 0, 14],
-		["meadow", "es", 0, 14],
 		["meadow", "ja", 0, 14],
 		["banner", "en", 1, 14],
 		["banner", "es", 2, 14],
-		["sword", "en", 1, 14],
-		["sword", "es", 2, 14],
 	]
 	for step in steps:
 		if current_key != step[0]:
@@ -146,6 +150,7 @@ func _process(delta: float) -> void:
 
 func _load_artwork(key: String) -> void:
 	current_key = key
+	btn_windmill.button_pressed = (key == "windmill")
 	btn_meadow.button_pressed = (key == "meadow")
 	btn_banner.button_pressed = (key == "banner")
 	btn_sword.button_pressed = (key == "sword")
