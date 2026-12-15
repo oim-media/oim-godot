@@ -2,7 +2,7 @@ extends Control
 
 const ARTWORKS := {
 	"marea": {
-		"title": "Marea Baja",
+		"title": "Red Sail",
 		"path": "res://assets/marea_baja.oim",
 	},
 	"mark": {
@@ -36,6 +36,39 @@ func _ready() -> void:
 	btn_play_pause.pressed.connect(_on_toggle_play)
 
 	_load_artwork("marea")
+
+	if "--capture-screenshots" in OS.get_cmdline_user_args():
+		_capture_screenshots()
+
+func _capture_screenshots() -> void:
+	var out_dir := ProjectSettings.globalize_path("res://../docs/screenshots")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	get_window().size = Vector2i(1280, 720)
+
+	# 1. Red Sail (ES)
+	_load_artwork("marea")
+	_on_select_lang("es")
+	await get_tree().create_timer(0.6).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-red-sail-es.png"))
+
+	# 2. Red Sail (EN)
+	_on_select_lang("en")
+	await get_tree().create_timer(0.5).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-red-sail-en.png"))
+
+	# 3. Mark Card
+	_load_artwork("mark")
+	_on_select_lang("en")
+	await get_tree().create_timer(0.3).timeout
+	_update_status()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-mark-card.png"))
+
+	get_tree().quit()
 
 func _process(delta: float) -> void:
 	status_accum += delta

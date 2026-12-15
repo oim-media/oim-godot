@@ -6,6 +6,11 @@
 
 Native **GDExtension** plugin for **Godot 4.2+** (works with both **GDScript** and **C#** — no .NET runtime required) that renders signed [OIM (Object Interactive Media)](https://oim.media/) `.oim` / `.oim.png` images natively via [`oim-render`](https://crates.io/crates/oim-render) with **zero WebView**.
 
+<p align="center">
+  <img src="docs/screenshots/01-red-sail-es.png" width="49%" alt="Red Sail in Spanish inside Godot 4" />
+  <img src="docs/screenshots/02-red-sail-en.png" width="49%" alt="Same .oim file switched to English live in Godot 4" />
+</p>
+
 ## Features
 
 - **`OimTextureRect`** (extends `TextureRect`) — drop-in UI node for menus, cards, posters, HUDs, and stores.

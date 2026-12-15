@@ -54,7 +54,7 @@ unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
-text = "Marea Baja (Animated)"
+text = "Red Sail (Animated)"
 
 [node name="BtnMark" type="Button" parent="Margin/VBox/TopBar"]
 unique_name_in_owner = true
