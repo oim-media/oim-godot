@@ -49,11 +49,17 @@ text = "OIM Native"
 [node name="Sep1" type="VSeparator" parent="Margin/VBox/TopBar"]
 layout_mode = 2
 
-[node name="BtnBanner" type="Button" parent="Margin/VBox/TopBar"]
+[node name="BtnMeadow" type="Button" parent="Margin/VBox/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
+text = "Meadow Chronicles"
+
+[node name="BtnBanner" type="Button" parent="Margin/VBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
 text = "Godot 4 Banner"
 
 [node name="BtnSword" type="Button" parent="Margin/VBox/TopBar"]
@@ -61,12 +67,6 @@ unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "Aether Blade (RPG)"
-
-[node name="BtnSail" type="Button" parent="Margin/VBox/TopBar"]
-unique_name_in_owner = true
-layout_mode = 2
-toggle_mode = true
-text = "Red Sail (Poster)"
 
 [node name="Sep2" type="VSeparator" parent="Margin/VBox/TopBar"]
 layout_mode = 2
