@@ -22,13 +22,15 @@ Native **GDExtension** plugin for **Godot 4.2+** (works with both **GDScript** a
 
 ## Features
 
-- **`OimTextureRect`** (extends `TextureRect`) — drop-in UI node for menus, cards, posters, HUDs, and stores.
+- **`OimTextureRect`** (extends `TextureRect`) — drop-in UI node for menus, title screens, RPG cards, HUDs, and stores (2D & 3D games).
 - **`OimSprite2D`** (extends `Sprite2D`) — drop-in 2D world sprite for in-game billboards, posters, and props.
-- **Instant localization** — auto-detects `OS.get_locale_language()` or switches languages live with `set_language("es")` / `set_language("en")`.
+- **`OimSprite3D`** (extends `Sprite3D`) — drop-in 3D world sprite for posters, signs, billboards, and VR scenes.
+- **Native Godot Signals** — `loaded()`, `language_changed(language)`, and `slot_clicked(slot_id)` (built-in click hit-testing on `OimTextureRect`).
+- **Async off-thread rendering** — instant static PNG preview on frame 0 + background Rust render thread (0 ms main-thread stutter).
+- **Instant localization** — auto-detects `OS.get_locale_language()` or switches languages live with `set_language("es")` / `set_language("ja")`.
 - **Theme palettes** — `set_palette("dark")` / `set_palette("light")` / `set_palette("")`.
 - **Native animations** — smooth keyframe & text animations with `play()` / `pause()` / `has_animations()`.
 - **Cryptographic verification** — verifies embedded ECDSA P-256 signatures out of the box.
-- **Hit-testing** — `hit_test_local(pos)` returns the interactive slot ID under a pointer click.
 
 ## Quick Start (GDScript)
 

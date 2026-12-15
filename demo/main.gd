@@ -29,6 +29,7 @@ const PALETTES := ["", "dark", "light"]
 var current_key := "meadow"
 var lang_buttons: Dictionary = {}
 var status_accum := 0.0
+var last_clicked_slot := ""
 
 func _ready() -> void:
 	palette_option.add_item("Default", 0)
@@ -40,6 +41,9 @@ func _ready() -> void:
 	btn_banner.pressed.connect(func(): _load_artwork("banner"))
 	btn_sword.pressed.connect(func(): _load_artwork("sword"))
 	btn_play_pause.pressed.connect(_on_toggle_play)
+
+	oim_view.slot_clicked.connect(_on_slot_clicked)
+	oim_view.language_changed.connect(func(_lang): _update_status())
 
 	_load_artwork("meadow")
 
@@ -200,6 +204,10 @@ func _sync_play_button() -> void:
 	else:
 		btn_play_pause.text = "Play"
 
+func _on_slot_clicked(slot_id: String) -> void:
+	last_clicked_slot = slot_id
+	_update_status()
+
 func _update_status() -> void:
 	var info: Dictionary = ARTWORKS[current_key]
 	var sz := oim_view.get_canvas_size()
@@ -208,7 +216,8 @@ func _update_status() -> void:
 		pal = "default"
 	var ms := oim_view.get_last_render_ms()
 	var state := "Playing" if oim_view.is_playing() else ("Paused" if oim_view.has_animations() else "Static")
-	status_label.text = "%s · %dx%d · Lang: %s · Palette: %s · %s · %.1f ms (async thread) · 0 WebView" % [
+	var click_info := (" · Clicked: " + last_clicked_slot) if not last_clicked_slot.is_empty() else ""
+	status_label.text = "%s · %dx%d · Lang: %s · Palette: %s · %s · %.1f ms (async thread) · 0 WebView%s" % [
 		info["title"],
 		sz.x,
 		sz.y,
@@ -216,4 +225,5 @@ func _update_status() -> void:
 		pal,
 		state,
 		ms,
+		click_info,
 	]
