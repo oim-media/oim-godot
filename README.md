@@ -1,18 +1,18 @@
 # OIM Native for Godot 4
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Godot 4.2+](https://img.shields.io/badge/Godot-4.2%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org/)
+[![Godot Asset Library](https://img.shields.io/badge/Godot%20Asset%20Library-OIM%20Native%20%235678-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org/asset-library/asset/5678)
 [![GDExtension](https://img.shields.io/badge/GDExtension-Rust%20%28GDScript%20%2B%20C%23%29-f59e0b)](https://oim.media/)
 
 Native **GDExtension** plugin for **Godot 4.2+** (works with both **GDScript** and **C#** — no .NET runtime required) that renders signed [OIM (Object Interactive Media)](https://oim.media/) `.oim` / `.oim.png` images natively via [`oim-render`](https://crates.io/crates/oim-render) with **zero WebView**.
 
 <p align="center">
-  <img src="docs/oim-godot-demo.gif" width="840" alt="OIM Native running live in Godot 4 — Windmill Skies 16:9 game capsule, Meadow Chronicles title screen, and Godot 4 Banner switching languages and Dark/Light themes with zero WebView" />
+  <img src="docs/oim-godot-demo.gif" width="840" alt="OIM Native running live in Godot 4 — Red Sail hand-painted 16:9 game key art, Meadow Chronicles title screen, and Godot 4 Banner switching languages and Dark/Light themes with zero WebView" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/01-windmill-skies-en.png" width="49%" alt="Windmill Skies 16:9 indie game capsule in English inside Godot 4" />
-  <img src="docs/screenshots/03-windmill-skies-ja.png" width="49%" alt="Same 360 KB signed .oim game capsule switched live to Japanese (風車の空) in Godot 4" />
+  <img src="docs/screenshots/01-red-sail-en.png" width="49%" alt="Red Sail 16:9 hand-painted indie game key art in English inside Godot 4" />
+  <img src="docs/screenshots/03-red-sail-ja.png" width="49%" alt="Same signed .oim game key art switched live to Japanese (赤い帆) with depth cutout in Godot 4" />
 </p>
 
 <p align="center">

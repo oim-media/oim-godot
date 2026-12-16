@@ -49,12 +49,12 @@ text = "OIM Native"
 [node name="Sep1" type="VSeparator" parent="Margin/VBox/TopBar"]
 layout_mode = 2
 
-[node name="BtnWindmill" type="Button" parent="Margin/VBox/TopBar"]
+[node name="BtnRedSail" type="Button" parent="Margin/VBox/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
-text = "Windmill Skies (16:9)"
+text = "Red Sail (16:9)"
 
 [node name="BtnMeadow" type="Button" parent="Margin/VBox/TopBar"]
 unique_name_in_owner = true

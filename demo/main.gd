@@ -1,9 +1,9 @@
 extends Control
 
 const ARTWORKS := {
-	"windmill": {
-		"title": "Windmill Skies (Game Capsule)",
-		"path": "res://assets/windmill_skies.oim",
+	"redsail": {
+		"title": "Red Sail (Game Key Art)",
+		"path": "res://assets/red_sail.oim",
 	},
 	"meadow": {
 		"title": "Meadow Chronicles (Title Screen)",
@@ -22,7 +22,7 @@ const ARTWORKS := {
 const PALETTES := ["", "dark", "light"]
 
 @onready var oim_view: OimTextureRect = %OimView
-@onready var btn_windmill: Button = %BtnWindmill
+@onready var btn_redsail: Button = %BtnRedSail
 @onready var btn_meadow: Button = %BtnMeadow
 @onready var btn_banner: Button = %BtnBanner
 @onready var btn_sword: Button = %BtnSword
@@ -31,7 +31,7 @@ const PALETTES := ["", "dark", "light"]
 @onready var btn_play_pause: Button = %BtnPlayPause
 @onready var status_label: Label = %StatusLabel
 
-var current_key := "windmill"
+var current_key := "redsail"
 var lang_buttons: Dictionary = {}
 var status_accum := 0.0
 var last_clicked_slot := ""
@@ -42,7 +42,7 @@ func _ready() -> void:
 	palette_option.add_item("Light", 2)
 	palette_option.item_selected.connect(_on_palette_selected)
 
-	btn_windmill.pressed.connect(func(): _load_artwork("windmill"))
+	btn_redsail.pressed.connect(func(): _load_artwork("redsail"))
 	btn_meadow.pressed.connect(func(): _load_artwork("meadow"))
 	btn_banner.pressed.connect(func(): _load_artwork("banner"))
 	btn_sword.pressed.connect(func(): _load_artwork("sword"))
@@ -51,7 +51,7 @@ func _ready() -> void:
 	oim_view.slot_clicked.connect(_on_slot_clicked)
 	oim_view.language_changed.connect(func(_lang): _update_status())
 
-	_load_artwork("windmill")
+	_load_artwork("redsail")
 
 	var user_args := OS.get_cmdline_user_args()
 	if "--capture-screenshots" in user_args:
@@ -64,29 +64,29 @@ func _capture_screenshots() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	get_window().size = Vector2i(1280, 720)
 
-	# 1. Windmill Skies 16:9 Game Capsule (EN)
-	_load_artwork("windmill")
+	# 1. Red Sail 16:9 Hand-Painted Game Key Art (EN)
+	_load_artwork("redsail")
 	_on_select_lang("en")
 	while oim_view.get_last_render_ms() <= 0.0:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.45).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-windmill-skies-en.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01-red-sail-en.png"))
 
-	# 2. Windmill Skies 16:9 Game Capsule (ES)
+	# 2. Red Sail 16:9 (ES)
 	_on_select_lang("es")
 	await get_tree().create_timer(0.5).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-windmill-skies-es.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02-red-sail-es.png"))
 
-	# 3. Windmill Skies 16:9 Game Capsule (JA)
+	# 3. Red Sail 16:9 (JA)
 	_on_select_lang("ja")
 	await get_tree().create_timer(0.5).timeout
 	_update_status()
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-windmill-skies-ja.png"))
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03-red-sail-ja.png"))
 
 	# 4. Meadow Chronicles (EN)
 	_load_artwork("meadow")
@@ -115,9 +115,9 @@ func _capture_gif_frames() -> void:
 
 	var frame_idx := 0
 	var steps := [
-		["windmill", "en", 0, 14],
-		["windmill", "es", 0, 14],
-		["windmill", "ja", 0, 14],
+		["redsail", "en", 0, 14],
+		["redsail", "es", 0, 14],
+		["redsail", "ja", 0, 14],
 		["meadow", "en", 0, 14],
 		["meadow", "ja", 0, 14],
 		["banner", "en", 1, 14],
@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 
 func _load_artwork(key: String) -> void:
 	current_key = key
-	btn_windmill.button_pressed = (key == "windmill")
+	btn_redsail.button_pressed = (key == "redsail")
 	btn_meadow.button_pressed = (key == "meadow")
 	btn_banner.button_pressed = (key == "banner")
 	btn_sword.button_pressed = (key == "sword")
